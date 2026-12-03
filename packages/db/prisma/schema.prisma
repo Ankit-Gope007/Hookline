@@ -1,0 +1,105 @@
+generator client {
+    provider = "prisma-client-js"
+}
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum DeliveryStatus {
+    PENDING
+    PROCESSING
+    RETRY_SCHEDULED
+    DELIVERED
+    FAILED
+}
+
+model Tenant {
+    id String @id @default(uuid()) @db.Uuid
+    name String 
+    slug String @unique
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    
+    apiKeys ApiKey[]
+    endpoints Endpoint[]
+    events Event[]
+    deliveries Delivery[]
+}
+
+model ApiKey {
+    id String @id @default(uuid()) @db.Uuid
+    tenantId String @db.Uuid
+    name String
+    keyHash String @unique 
+    keyPrefix String
+    lastUsedAt DateTime?
+    createdAt DateTime @default(now())
+    expiresAt DateTime?
+    revokedAt DateTime?
+
+    tenant Tenant @relation(fields: [tenantId], references: [id] , onDelete: Cascade)
+    
+    @@index([tenantId])
+}
+
+model Endpoint {
+    id String @id @default(uuid()) @db.Uuid
+    tenantId String @db.Uuid
+    name String
+    url String
+    secret String
+    isActive Boolean @default(true)
+    timeoutMs Int @default(5000)
+    maxRetries Int @default(5)
+    deletedAt DateTime?
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    
+    tenant Tenant @relation(fields: [tenantId], references: [id] , onDelete: Cascade)
+
+    deliveries Delivery[]
+
+
+    @@index([tenantId,isActive,deletedAt])
+}
+
+model Event {
+    id String @id @default(uuid()) @db.Uuid
+    tenantId String @db.Uuid
+    eventType String
+    payload Json
+    idempotencyKey String
+    createdAt DateTime @default(now())
+    
+    tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+    deliveries Delivery[]
+    
+    @@unique([tenantId,idempotencyKey])
+    @@index([tenantId, createdAt])
+}
+
+model Delivery{
+    id String @id @default(uuid()) @db.Uuid
+    tenantId String @db.Uuid
+    endpointId String @db.Uuid
+    eventId String @db.Uuid
+    status DeliveryStatus @default(PENDING)
+    attemptCount Int @default(0)
+    nextAttemptAt DateTime?
+    lastAttemptAt DateTime?
+    deliveredAt DateTime?
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+    event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+    endpoint Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+    
+
+    @@unique([eventId,endpointId])
+    @@index([tenantId,status])
+    @@index([status,nextAttemptAt])
+    
+}

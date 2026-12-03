@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hookline-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hookline
+      POSTGRES_PASSWORD: hookline_dev_password
+      POSTGRES_DB: hookline
+    ports:
+      - "5433:5432"
+    volumes:
+      - hookline_pgdata:/var/lib/postgresql/data
+
+volumes:
+  hookline_pgdata:

@@ -1,0 +1,9 @@
+{
+    "name":"hookline",
+    "private": "true",
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ]
+}
+    

@@ -1,0 +1,17 @@
+{
+    "name": "@hookline/db",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "main": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "dependencies": {
+        "@prisma/client": "^6.19.3",
+        "prisma": "^6.19.3"
+    },
+    "scripts": {
+        "postinstall": "prisma skills sync || exit 0"
+    }
+}
